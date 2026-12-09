@@ -1,0 +1,103 @@
+---
+title: "ML_Project"
+author: "NavyaSonti"
+date: "10/2/2022"
+output:
+  word_document: default
+  pdf_document: default
+  html_document: default
+---
+
+## R Markdown
+
+```{r}
+install.packages("arules")
+library(arules)
+```
+```{r}
+matches_df= read.csv("IPL Matches 2008-2020.csv")
+```
+
+```{r}
+df<-matches_df[ , c("team1", "team2","toss_winner","winner")] 
+df
+```
+
+```{r}
+df$toss_winner[df$toss_winner=="Royal Challengers Bangalore"] <- "RCB_won_toss"
+df$toss_winner[df$toss_winner=="Chennai Super Kings"] <- "CSK_won_toss"
+df$toss_winner[df$toss_winner=="Rajasthan Royals"] <- "RR_won_toss"
+df$toss_winner[df$toss_winner=="Mumbai Indians"] <- "MI_won_toss"
+df$toss_winner[df$toss_winner=="Deccan Chargers"] <- "DC_won_toss"
+df$toss_winner[df$toss_winner=="Kings XI Punjab"] <- "KP_won_toss"
+df$toss_winner[df$toss_winner=="Delhi Daredevils"] <- "DD_won_toss"
+df$toss_winner[df$toss_winner=="Kolkata Knight Riders"] <- "KKR_won_toss"
+df$toss_winner[df$toss_winner=="Pune Warriors"] <- "Pune_won_toss"
+df$toss_winner[df$toss_winner=="Gujarat Lions"] <- "Gujrat_won_toss"
+df$toss_winner[df$toss_winner=="Sunrisers Hyderabad"] <- "SRH_won_toss"
+
+df$winner[df$winner=="Royal Challengers Bangalore"] <- "RCB_won_match"
+df$winner[df$winner=="Chennai Super Kings"] <- "CSK_won_match"
+df$winner[df$winner=="Rajasthan Royals"] <- "RR_won_match"
+df$winner[df$winner=="Mumbai Indians"] <- "MI_won_match"
+df$winner[df$winner=="Deccan Chargers"] <- "DC_won_match"
+df$winner[df$winner=="Kings XI Punjab"] <- "KP_won_match"
+df$winner[df$winner=="Delhi Daredevils"] <- "DD_won_match"
+df$winner[df$winner=="Kolkata Knight Riders"] <- "KKR_won_match"
+df$toss_winner[df$toss_winner=="Pune Warriors"] <- "Pune_won_match"
+df$toss_winner[df$toss_winner=="Gujarat Lions"] <- "Gujrat_won_match"
+df$toss_winner[df$toss_winner=="Sunrisers Hyderabad"] <- "SRH_won_match"
+df
+```
+```{r}
+df1 <- df[sample(nrow(df)),]
+df2 <- df1[,sample(ncol(df1))]
+df3<- na.omit(df2) # Method 1 - Remove NA
+df3
+```
+```{r}
+m <- as.matrix(df3)
+l <- lapply(1:nrow(m), FUN = function(i) (m[i, ]))
+```
+
+
+```{r}
+transaction_df<-as(l,"transactions")
+inspect(transaction_df)
+```
+
+```{r}
+summary(transaction_df)
+```
+
+
+
+
+```{r}
+rules<-arules::apriori(transaction_df,parameter =list(support=.1,confidence=.1,minlen=2))
+inspect(rules)
+```
+```{r}
+SortedRules<-sort(rules,by="confidence",decreasing = TRUE)
+SortedRules1<-sort(rules,by="support",decreasing = TRUE)
+SortedRules2<-sort(rules,by="lift",decreasing = TRUE)
+inspect(SortedRules[1:20])
+inspect(SortedRules1[1:20])
+inspect(SortedRules2[1:20])
+```
+
+```{r}
+install.packages("arulesViz")
+library(arulesViz)
+install.packages("tcltk2")
+library(tcltk2)
+inspect(SortedRules1[1:20])
+```
+```{r}
+plot(SortedRules1
+     
+     ,method="graph",engine="interactive",shading="confidence")
+```
+
+
+

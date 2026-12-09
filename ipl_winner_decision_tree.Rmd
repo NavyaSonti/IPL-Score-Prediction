@@ -1,0 +1,184 @@
+---
+title: "Assignment-3"
+author: "NavyaSonti"
+date: "10/25/2022"
+output: html_document
+---
+```{r}
+library(rpart)   ## FOR Decision Trees
+library(rattle)  ## FOR Decision Tree Vis
+library(rpart.plot)
+library(RColorBrewer)
+library(Cairo)
+library(network)
+library(ggplot2)
+##If you install from the source....
+#Sys.setenv(NOAWT=TRUE)
+## ONCE: install.packages("wordcloud")
+#library(wordcloud)
+## ONCE: install.packages("tm")
+
+library(slam)
+library(quanteda)
+## ONCE: install.packages("quanteda")
+## Note - this includes SnowballC
+#library(SnowballC)
+
+library(proxy)
+## ONCE: if needed:  install.packages("stringr")
+library(stringr)
+## ONCE: install.packages("textmineR")
+library(textmineR)
+library(igraph)
+#library(caret)
+#library(lsa)
+
+```
+```{r}
+df<-read.csv('DT_df.csv')
+```
+```{r}
+df
+```
+
+```{r}
+df$team1<-factor(df$team1)
+df$team2<-factor(df$team2)
+df$toss_decision<-factor(df$toss_decision)
+df$toss_winner<-factor(df$toss_winner)
+df$result_margin<-factor(df$result_margin)
+df$team1_winner<-factor(df$team1_winner)
+df$city<-factor(df$city)
+df$venue<-factor(df$venue)
+```
+
+```{r}
+str(df)
+```
+
+```{r}
+set.seed(1234)
+pd<-sample(2,nrow(df),replace = TRUE,prob = c(0.7,0.3))
+train<-df[pd==1,]
+validate<-df[pd==2,]
+```
+```{r}
+library(party)
+tree<-ctree(team1_winner~team1+team2+toss_winner+toss_decision+team1_score+team2_score+result_margin,data=train)
+tree
+```
+```{r}
+plot(tree)
+```
+#predict
+```{r}
+predict(tree,validate)
+```
+
+```{r}
+tree1<-rpart(team1_winner~team1+team2+toss_winner+toss_decision+team1_score+team2_score,train)
+rpart.plot(tree1,extra = 4)
+```
+
+```{r}
+predict(tree1,validate)
+```
+```{r}
+#Misclassification error for 'train' data
+table<-table(predict(tree),train$team1_winner)
+print(table)
+```
+```{r}
+error<-1-sum(diag(table))/sum(table)
+error
+```
+```{r}
+testPred<-predict(tree,newdata=validate)
+table1<-table(testPred,validate$team1_winner)
+print(table1)
+```
+```{r}
+error1<-1-sum(diag(table1))/sum(table1)
+error1
+```
+
+# Naive Bayes
+
+```{r}
+df<- subset(df, select = -c(venue,city))
+```
+
+```{r}
+(Size <- (as.integer(nrow(df)/4)))
+```
+
+```{r}
+(SAMPLE <- sample(nrow(df), Size))
+```
+
+```{r}
+(DF_Test<-df[SAMPLE, ])
+(DF_Train<-df[-SAMPLE, ])
+```
+```{r}
+## REMOVE the labels and KEEP THEM
+str(DF_Test$team1_winner)  
+str(DF_Train$team1_winner)
+```
+```{r}
+table(DF_Test$team1_winner)
+```
+
+```{r}
+# Test
+
+## Copying the Labels
+(DF_Test_Labels <- DF_Test$team1_winner)
+## Remove the labels
+DF_Test_NL<-DF_Test[ , -which(names(DF_Test) %in% c("team1_winner"))]
+(DF_Test_NL[1:5, 1:5])
+```
+```{r}
+(ncol(DF_Test_NL))
+```
+```{r}
+#Train
+
+(DF_Train_Labels <- DF_Train$team1_winner)
+DF_Train_NL<-DF_Train[ , -which(names(DF_Train) %in% c("team1_winner"))]
+(DF_Train_NL[1:5, 1:5])
+```
+```{r}
+(ncol(DF_Train_NL))
+```
+```{r}
+
+##DF_Test_NL  ## Test set
+## DF_Train_NL  ## Training set
+
+## Test labels:
+## DF_Test_Labels
+## DF_Train_Label
+
+```
+
+```{r}
+install.packages("e1071")
+library(e1071)
+(NB<-naiveBayes(DF_Train_NL, DF_Train_Labels, laplace = 1))
+NB_Pred <- predict(NB, DF_Test_NL)
+table(NB_Pred,DF_Test_Labels)
+(NB_Pred)
+
+```
+
+```{r}
+library(ConfusionTableR)
+library(caTools)
+library(caret)
+cfm <- confusionMatrix(NB_Pred , DF_Test_Labels )
+cfm
+```
+
+
+
